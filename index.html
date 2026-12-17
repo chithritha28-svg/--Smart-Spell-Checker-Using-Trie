@@ -1,0 +1,626 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LexiGlow - Smart Spell Checker</title>
+
+<style>
+* {
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Segoe UI',sans-serif;
+}
+
+:root {
+    --purple:#a879ff;
+    --blue:#51aaff;
+    --dark:#080b20;
+    --panel:rgba(22,27,58,.82);
+}
+
+body {
+    background:var(--dark);
+    color:white;
+    min-height:100vh;
+    overflow-x:hidden;
+}
+
+/* Animated background */
+body::before {
+    content:"";
+    position:fixed;
+    inset:0;
+    background:
+      radial-gradient(circle at 10% 20%,#3c1670 0,transparent 32%),
+      radial-gradient(circle at 90% 70%,#073b78 0,transparent 32%),
+      linear-gradient(140deg,#080b20,#10132e);
+    z-index:-3;
+}
+
+#particles {
+    position:fixed;
+    inset:0;
+    overflow:hidden;
+    pointer-events:none;
+    z-index:-1;
+}
+
+.particle {
+    position:absolute;
+    width:4px;
+    height:4px;
+    border-radius:50%;
+    background:#a77aff;
+    box-shadow:0 0 12px #a77aff;
+    animation:rise linear infinite;
+}
+
+@keyframes rise {
+    from {transform:translateY(110vh);opacity:0;}
+    20% {opacity:1;}
+    to {transform:translateY(-20vh);opacity:0;}
+}
+
+/* Navbar */
+header {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:25px 7%;
+    border-bottom:1px solid rgba(255,255,255,.08);
+    background:rgba(10,12,34,.5);
+    backdrop-filter:blur(15px);
+}
+
+.logo {
+    font-size:25px;
+    font-weight:800;
+    color:#c5a1ff;
+}
+
+.logo span {color:#57b8ff;}
+
+nav {
+    display:flex;
+    gap:30px;
+}
+
+nav a {
+    text-decoration:none;
+    color:#d5d8ef;
+    transition:.3s;
+}
+
+nav a:hover {color:#b58aff;}
+
+/* Hero */
+.hero {
+    text-align:center;
+    padding:65px 15px 25px;
+    animation:enter 1s ease;
+}
+
+@keyframes enter {
+    from {opacity:0;transform:translateY(35px);}
+    to {opacity:1;transform:translateY(0);}
+}
+
+.tag {
+    display:inline-block;
+    padding:9px 18px;
+    border:1px solid #8256cb;
+    border-radius:30px;
+    color:#d3b5ff;
+    background:#40236a55;
+    margin-bottom:22px;
+    font-size:13px;
+}
+
+.hero h1 {
+    font-size:clamp(38px,6vw,66px);
+    font-weight:800;
+}
+
+.hero h1 span {
+    background:linear-gradient(90deg,#bd8aff,#54baff);
+    background-clip:text;
+    -webkit-background-clip:text;
+    color:transparent;
+}
+
+.hero p {
+    margin-top:15px;
+    color:#b6bfdc;
+    font-size:17px;
+}
+
+/* Main application */
+.app {
+    max-width:1050px;
+    width:91%;
+    margin:35px auto;
+    padding:30px;
+    border:1px solid rgba(157,126,255,.4);
+    border-radius:25px;
+    background:var(--panel);
+    backdrop-filter:blur(18px);
+    box-shadow:0 0 50px #512c8c30;
+    animation:enter 1.3s ease;
+}
+
+.app h2 {
+    font-size:23px;
+    margin-bottom:20px;
+}
+
+textarea {
+    width:100%;
+    min-height:170px;
+    padding:20px;
+    border-radius:15px;
+    background:#0b102c;
+    border:1px solid #6655a5;
+    color:white;
+    font-size:17px;
+    outline:none;
+    resize:vertical;
+    transition:.3s;
+}
+
+textarea:focus {
+    border-color:#a879ff;
+    box-shadow:0 0 20px #8950ff55;
+}
+
+textarea::placeholder {color:#8791b2;}
+
+.toolbar {
+    display:flex;
+    justify-content:space-between;
+    margin-top:12px;
+    color:#9fa9c9;
+    font-size:13px;
+}
+
+.buttons {
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+    margin:22px 0;
+}
+
+button {
+    border:0;
+    padding:14px 20px;
+    border-radius:12px;
+    cursor:pointer;
+    font-size:15px;
+    color:white;
+    background:linear-gradient(100deg,#7844e9,#437fe9);
+    transition:.3s;
+}
+
+button:hover {
+    transform:translateY(-4px);
+    box-shadow:0 0 22px #835aff88;
+}
+
+.secondary {
+    background:#202747;
+    border:1px solid #58628f;
+}
+
+.success {
+    background:linear-gradient(100deg,#098e73,#20b98d);
+}
+
+/* Statistics */
+.stats {
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:15px;
+    margin:25px 0;
+}
+
+.stat {
+    padding:20px;
+    text-align:center;
+    border-radius:15px;
+    background:#111a3b;
+    border:1px solid #35406c;
+    transition:.3s;
+}
+
+.stat:hover {transform:translateY(-5px);}
+
+.stat h3 {
+    font-size:30px;
+    color:#a98aff;
+}
+
+.stat p {
+    color:#aeb8d7;
+    margin-top:6px;
+    font-size:13px;
+}
+
+/* Results */
+.results {
+    margin-top:20px;
+    padding:20px;
+    min-height:80px;
+    border-radius:15px;
+    background:#0c122c;
+    border:1px solid #35406c;
+    line-height:2;
+    overflow-wrap:anywhere;
+}
+
+.correct {color:#55eab3;}
+.wrong {color:#ff819e;}
+.suggestion {color:#ffdb8b;}
+
+.suggestion button {
+    padding:5px 10px;
+    margin:3px;
+    background:#34285b;
+    border:1px solid #8766d9;
+    font-size:13px;
+}
+
+/* Features */
+.features {
+    max-width:1100px;
+    width:90%;
+    margin:55px auto;
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:20px;
+}
+
+.feature {
+    padding:27px;
+    border-radius:20px;
+    background:rgba(255,255,255,.06);
+    border:1px solid rgba(149,119,255,.2);
+    transition:.4s;
+}
+
+.feature:hover {
+    transform:translateY(-10px);
+    background:#32205b99;
+    box-shadow:0 0 25px #6f42c455;
+}
+
+.feature .icon {
+    font-size:35px;
+    margin-bottom:15px;
+}
+
+.feature h3 {margin-bottom:10px;}
+.feature p {color:#aeb8d7;line-height:1.6;}
+
+footer {
+    text-align:center;
+    padding:30px;
+    color:#929dbb;
+    border-top:1px solid #282d4b;
+}
+
+@media(max-width:650px) {
+    nav {display:none;}
+    .stats {grid-template-columns:1fr;}
+    .app {padding:18px;}
+    .buttons button {flex:1;}
+}
+</style>
+</head>
+
+<body>
+
+<div id="particles"></div>
+
+<header>
+    <div class="logo">✦ Lexi<span>Glow</span></div>
+    <nav>
+        <a href="#">Home</a>
+        <a href="#checker">Spell Check</a>
+        <a href="#features">Features</a>
+        <a href="#about">About</a>
+    </nav>
+</header>
+
+<section class="hero">
+    <div class="tag">✦ INTELLIGENT WRITING ASSISTANT</div>
+    <h1>Write Smart. <span>Spell Perfect.</span></h1>
+    <p>Your words deserve perfection. Check, correct and improve your writing.</p>
+</section>
+
+<section class="app" id="checker">
+
+    <h2>✍ Smart Spell Checker</h2>
+
+    <textarea id="input"
+    placeholder="Start typing your sentence here..."></textarea>
+
+    <div class="toolbar">
+        <span id="wordCount">0 words</span>
+        <span id="charCount">0 characters</span>
+    </div>
+
+    <div class="buttons">
+        <button onclick="checkText()">✦ Check Spelling</button>
+        <button class="secondary" onclick="clearText()">↻ Clear</button>
+        <button class="secondary" onclick="loadSample()">Sample Text</button>
+        <button class="success" onclick="downloadResult()">↓ Download Report</button>
+    </div>
+
+    <div class="stats">
+        <div class="stat">
+            <h3 id="total">0</h3>
+            <p>Words Checked</p>
+        </div>
+        <div class="stat">
+            <h3 id="errors">0</h3>
+            <p>Spelling Errors</p>
+        </div>
+        <div class="stat">
+            <h3 id="accuracy">100%</h3>
+            <p>Accuracy</p>
+        </div>
+    </div>
+
+    <h3>✧ Checking Results</h3>
+
+    <div class="results" id="result">
+        <span style="color:#929dbb">
+        Your spelling results will appear here...
+        </span>
+    </div>
+
+</section>
+
+<section class="features" id="features">
+
+    <div class="feature">
+        <div class="icon">⚡</div>
+        <h3>Instant Checking</h3>
+        <p>Check multiple words and sentences quickly.</p>
+    </div>
+
+    <div class="feature">
+        <div class="icon">💡</div>
+        <h3>Smart Suggestions</h3>
+        <p>Get correction suggestions for misspelled words.</p>
+    </div>
+
+    <div class="feature">
+        <div class="icon">📚</div>
+        <h3>Large Dictionary</h3>
+        <p>Load your own English dictionary from a text file.</p>
+    </div>
+
+    <div class="feature">
+        <div class="icon">🌐</div>
+        <h3>Easy Interface</h3>
+        <p>Enjoy a clean and responsive user experience.</p>
+    </div>
+
+</section>
+
+<footer id="about">
+    <p>LexiGlow | Smart Spell Checker</p>
+    <p>Data Structures & Algorithms | Trie Based Project</p>
+</footer>
+
+<script>
+
+// Animated particles
+for(let i=0;i<35;i++) {
+    let p=document.createElement("div");
+    p.className="particle";
+    p.style.left=Math.random()*100+"%";
+    p.style.animationDuration=(5+Math.random()*10)+"s";
+    p.style.animationDelay=Math.random()*8+"s";
+    document.getElementById("particles").appendChild(p);
+}
+
+// Dictionary loading
+let dictionary=new Set();
+
+async function loadDictionary() {
+    try {
+        let response=await fetch("dictionary.txt");
+
+        if(!response.ok) throw new Error("File missing");
+
+        let data=await response.text();
+
+        data.split(/\r?\n/).forEach(word=>{
+            word=word.trim().toLowerCase();
+            if(/^[a-z]+$/.test(word)) dictionary.add(word);
+        });
+
+        document.getElementById("result").textContent=
+        "✓ Dictionary loaded: "+dictionary.size+" words ready.";
+
+    } catch(error) {
+        dictionary=new Set([
+        "apple","application","banana","beautiful",
+        "because","business","college","computer",
+        "coding","developer","education","engineer",
+        "friend","future","garden","google","happy",
+        "hello","house","internet","java","javascript",
+        "knowledge","language","learning","machine",
+        "mango","mobile","network","orange","program",
+        "programming","python","science","school",
+        "software","student","technology","university",
+        "website","welcome","world"
+        ]);
+
+        document.getElementById("result").textContent=
+        "Demo dictionary loaded. Add dictionary.txt for more words.";
+    }
+}
+
+// Edit distance
+function distance(a,b) {
+    let dp=Array.from(
+        {length:a.length+1},
+        ()=>Array(b.length+1).fill(0)
+    );
+
+    for(let i=0;i<=a.length;i++) dp[i][0]=i;
+    for(let j=0;j<=b.length;j++) dp[0][j]=j;
+
+    for(let i=1;i<=a.length;i++) {
+        for(let j=1;j<=b.length;j++) {
+            let cost=a[i-1]===b[j-1]?0:1;
+
+            dp[i][j]=Math.min(
+                dp[i-1][j]+1,
+                dp[i][j-1]+1,
+                dp[i-1][j-1]+cost
+            );
+        }
+    }
+    return dp[a.length][b.length];
+}
+
+// Suggest words
+function suggest(word) {
+    return [...dictionary]
+    .filter(w=>Math.abs(w.length-word.length)<=2)
+    .map(w=>({word:w,score:distance(word,w)}))
+    .filter(x=>x.score<=2)
+    .sort((a,b)=>a.score-b.score)
+    .slice(0,5)
+    .map(x=>x.word);
+}
+
+// Live word counter
+const input=document.getElementById("input");
+
+input.addEventListener("input",()=>{
+    let text=input.value.trim();
+
+    document.getElementById("wordCount").textContent=
+    (text?text.split(/\s+/).length:0)+" words";
+
+    document.getElementById("charCount").textContent=
+    input.value.length+" characters";
+});
+
+// Spell checker
+function checkText() {
+
+    if(dictionary.size===0) {
+        alert("Please wait for dictionary to load.");
+        return;
+    }
+
+    let text=input.value.trim();
+
+    if(!text) {
+        alert("Please enter some text!");
+        return;
+    }
+
+    let words=text.match(/[a-zA-Z]+/g)||[];
+    let total=words.length;
+    let errors=0;
+    let output="";
+    let seen=new Set();
+
+    words.forEach(original=>{
+        let word=original.toLowerCase();
+
+        if(seen.has(word)) return;
+        seen.add(word);
+
+        if(dictionary.has(word)) {
+            output+=`<div class="correct">✓ ${original} - Correct spelling</div>`;
+        } else {
+            errors++;
+            let options=suggest(word);
+
+            output+=`<div class="wrong">✗ ${original} - Incorrect spelling</div>`;
+
+            output+=`<div class="suggestion">Suggestions: `;
+
+            if(options.length) {
+                options.forEach(option=>{
+                    output+=`<button onclick="replaceWord('${word}','${option}')">${option}</button>`;
+                });
+            } else {
+                output+="No close suggestions found.";
+            }
+
+            output+="</div>";
+        }
+    });
+
+    document.getElementById("total").textContent=total;
+    document.getElementById("errors").textContent=errors;
+
+    document.getElementById("accuracy").textContent=
+    total?Math.round((total-errors)/total*100)+"%":"100%";
+
+    document.getElementById("result").innerHTML=output ||
+    "No words found.";
+}
+
+// Replace misspelled word
+function replaceWord(oldWord,newWord) {
+    let regex=new RegExp("\\b"+oldWord+"\\b","gi");
+    input.value=input.value.replace(regex,newWord);
+
+    input.dispatchEvent(new Event("input"));
+    checkText();
+}
+
+// Sample
+function loadSample() {
+    input.value="I love programing and machne learning. Technology is beautful.";
+    input.dispatchEvent(new Event("input"));
+    checkText();
+}
+
+// Clear
+function clearText() {
+    input.value="";
+    input.dispatchEvent(new Event("input"));
+
+    document.getElementById("result").textContent=
+    "Your spelling results will appear here.";
+
+    document.getElementById("total").textContent="0";
+    document.getElementById("errors").textContent="0";
+    document.getElementById("accuracy").textContent="100%";
+}
+
+// Download report
+function downloadResult() {
+    let text=document.getElementById("result").innerText;
+
+    let blob=new Blob([text],{type:"text/plain"});
+    let url=URL.createObjectURL(blob);
+
+    let a=document.createElement("a");
+    a.href=url;
+    a.download="SpellChecker_Report.txt";
+    a.click();
+
+    URL.revokeObjectURL(url);
+}
+
+// Start
+loadDictionary();
+
+</script>
+
+</body>
+</html>
